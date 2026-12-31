@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniMax M4 拆解 · 从 MSA 到 MSA2 | Model Atlas</title>
+<style>
+/*KATEX*/
+:root{--bg:#f8f9f5;--paper:#fff;--ink:#172e29;--muted:#526861;--line:#d7e1db;--green:#10654e;--tint:#e3f3e9;--amber:#d07a27;--sand:#fff0d7;--purple:#7051a4;--lilac:#ece7fa;--grid:#e4ebe6;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--shadow:0 12px 32px #173c2b08;scroll-behavior:smooth;scroll-padding-top:82px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit;accent-color:var(--green)}
+button,select{cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 13px;font-size:14px;font-weight:600;line-height:1.5}
+button:hover,select:hover{border-color:var(--green)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #58ae97;outline-offset:2px}
+button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+input[type=range]{width:100%;min-width:80px;margin:10px 0;height:18px;cursor:pointer}
+p,h1,h2,h3,h4{margin:0}p{color:var(--muted)}strong{color:var(--ink)}p+p{margin-top:13px}
+.wrap{max-width:1216px;width:90%;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(15px);border-bottom:1px solid var(--line)}
+header .wrap,nav,.row,.toolbar,.key,.brand,.seg,.legend,.line{display:flex;align-items:center}
+header .wrap{height:68px;gap:28px;justify-content:space-between}
+.brand{color:var(--ink);font-size:18px;font-weight:790;letter-spacing:-.5px;white-space:nowrap;gap:10px}
+.brand:hover,nav a:hover{text-decoration:none}
+.brand svg{border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+nav{position:relative;gap:25px;white-space:nowrap;overflow:auto;scrollbar-width:none}
+nav a{font-weight:550;color:var(--muted);font-size:14px;padding:8px 0}
+nav a.on,nav a:hover{color:var(--green);box-shadow:inset 0 -2px var(--green)}
+#progress{position:absolute;bottom:-1px;height:2px;background:var(--green);width:0}
+.eyebrow,.label,.fig,code,.tag{font:600 12px/1.5 var(--mono);letter-spacing:.08em;color:var(--green)}
+.eyebrow{display:flex;align-items:center;gap:10px;text-transform:uppercase}
+.eyebrow:before{content:"";width:26px;height:2px;background:currentColor}
+.hero{padding:62px 0 50px}
+.intro{display:grid;grid-template-columns:1.1fr .9fr;align-items:end;gap:50px;margin-bottom:36px}
+h1{font-size:clamp(37px,4.2vw,61px);line-height:1.22;letter-spacing:-.05em;margin-top:17px;font-weight:760}
+h1 em{color:var(--green);font-style:normal}
+.intro p{font-size:17px;line-height:1.92;margin-bottom:2px}
+.figure{background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;min-width:0}
+.toolbar,.row{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toolbar{padding:20px 26px;border-bottom:1px solid var(--line)}
+.seg{border:1px solid var(--line);padding:4px;gap:3px;background:var(--bg);border-radius:12px;max-width:100%}
+.seg button{white-space:nowrap;border-color:transparent;background:transparent;color:var(--muted);padding:8px 14px}
+.seg button[aria-pressed=true]{background:var(--green);color:white}
+.seg button:hover{border-color:var(--line)}
+h3{font-size:19px;line-height:1.45;letter-spacing:-.02em}
+.mapbody{display:grid;grid-template-columns:minmax(0,1fr) 282px}
+.map{padding:25px 30px}
+.key,.legend{gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.key span,.legend span{display:flex;align-items:center;gap:7px}
+i.dot{display:inline-block;width:11px;height:11px;background:var(--grid);border-radius:3px;flex:none}
+#map{width:100%;display:block;margin:18px 0 8px;aspect-ratio:3.4;min-height:184px;max-height:300px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font:12px/1.5 var(--mono)}
+.map .row:last-child{margin-top:22px}
+aside{padding:26px;background:#143f35;color:#f6fff9;display:flex;flex-direction:column;justify-content:center}
+aside p{color:#cce3d8;font-size:14px}
+aside .label{color:#b3d9c8}
+#ratio{font-size:52px;font-weight:640;letter-spacing:-.06em;line-height:1.4;font-variant-numeric:tabular-nums}
+#ratio small{font:500 20px var(--mono);letter-spacing:0;color:#c0d9cc}
+#budget{font:600 16px/1.6 var(--mono);padding:14px 0;border-block:1px solid #ffffff2b;margin:18px 0 14px}
+.caption,.note,details p,li{font-size:14px;color:var(--muted);line-height:1.85}
+.caption{padding:15px 26px;background:color-mix(in srgb,var(--bg) 66%,var(--paper));border-top:1px solid var(--line)}
+.note{margin-top:20px}
+.chapter{border-top:1px solid var(--line);padding:64px 0 70px}
+.sectionhead{display:grid;grid-template-columns:1fr .93fr;gap:52px;align-items:end;margin-bottom:32px}
+h2{font-size:clamp(29px,3.1vw,42px);letter-spacing:-.045em;line-height:1.28;margin-top:14px}
+.sectionhead p{font-size:16px}
+.duo,.compare,.macro{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.pad{padding:27px 30px}
+.compare{gap:0}
+.compare>div{min-width:0}
+.compare>div+div{border-left:1px solid var(--line);background:color-mix(in srgb,var(--tint) 34%,var(--paper))}
+.fig{color:var(--muted)}
+.fig+h3,.label+h3{margin:7px 0 12px}
+.fig+p,.label+p{margin-top:12px}
+code{letter-spacing:0;color:inherit;font-size:.93em}
+.tag{letter-spacing:.02em;border-radius:7px;padding:5px 9px;background:var(--tint);white-space:nowrap}
+.bars{display:grid;gap:12px;margin:25px 0}
+.barrow{display:grid;grid-template-columns:68px 1fr;align-items:center;gap:12px;font:600 13px var(--mono)}
+.stripe{display:flex;min-height:49px;overflow:hidden;border-radius:8px}
+.stripe>span{flex:1;display:grid;place-items:center;font:600 14px/1.6 var(--mono);background:var(--lilac);color:#553587}
+.stripe>span+span{background:#bde2d2;color:#154e3a}
+.stripe>span:first-child:nth-last-child(3){background:var(--sand);color:#864606}
+.stripe>span:last-child:nth-child(3){background:#bde2d2;border-left:2px dashed white}
+.barrow .ghost{background:repeating-linear-gradient(130deg,var(--grid) 0 2px,transparent 2px 7px);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font:12px/1 var(--mono)}
+.cblock{background:var(--bg);padding:18px 20px;border-radius:12px;font-size:14px}
+.equation{overflow-x:auto;overflow-y:hidden;padding:9px 0;max-width:100%;font-size:16px}
+.equation .katex-display{width:max-content;margin:8px auto}
+details{border-top:1px solid var(--line);padding:15px 0;margin-top:20px}
+summary{color:var(--green);font-size:15px;font-weight:650;cursor:pointer}
+details p{margin:10px 0}
+.lab{margin-top:22px}
+.lab .row{gap:10px}
+.slider{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
+.slider label{display:block;font-weight:600}
+.big{font:600 22px/1.3 var(--mono);letter-spacing:-.06em;color:var(--green)}
+.meter{height:18px;border-radius:5px;background:var(--grid);overflow:hidden;margin:7px 0 14px}
+.meter>i{display:block;height:100%;background:var(--green);transition:width .15s}
+#oldbar{background:#9275bd}
+#weights{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:25px 0}
+.pillar{text-align:center;font:600 14px/1.5 var(--mono);min-width:0}
+.track{height:148px;background:var(--bg);border:1px solid var(--line);border-radius:9px;margin:9px 0;display:flex;align-items:end;overflow:hidden}
+.fill{width:100%;background:#91cbb2;transition:height .15s}
+.pillar:nth-child(3) .fill{background:#8162b4}
+.pillar small{color:var(--muted);font-weight:400}
+.process{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:center;text-align:center;margin-top:22px}
+.process>b{color:var(--muted)}
+.process div{background:var(--tint);border-radius:12px;padding:18px 5px;line-height:1.55;font-size:14px}
+.process div:nth-child(3){background:var(--lilac);color:#483467}
+.process strong{display:block;font:650 21px/1.6 var(--mono);color:inherit}
+.stack{display:flex;flex-direction:column;gap:18px;justify-content:center}
+.mini{font-size:13px;color:var(--muted)}
+.call{border-left:3px solid var(--green);padding-left:16px;font-size:15px;margin:24px 0 0}
+.timeline{background:var(--bg);border-radius:14px;padding:22px;margin:24px 0}
+.line{gap:12px;margin:12px 0}
+.line>span{width:95px;flex:none;font:600 13px/1.6 var(--mono)}
+.rail{height:55px;position:relative;flex:1;display:flex;align-items:stretch;border-radius:8px;background:repeating-linear-gradient(to right,var(--grid) 0 1px,transparent 1px 10%)}
+.rail b{display:grid;place-items:center;font:600 13px/1.5 var(--mono);text-align:center;border:1px solid var(--bg);border-radius:8px;color:#154b3c;background:#bde5d2;overflow-wrap:anywhere;overflow:hidden;transition:width .2s}
+.rail b.io{background:#d9c9f2;color:#483467}
+.rail b.wait{background:#ffdbb2;color:#834200}
+.rail b.due{background:#1a6451;color:white}
+#reading{font-size:15px;color:var(--green);font-weight:600}
+#matrix{display:grid;grid-template-columns:46px repeat(8,1fr);gap:5px;margin:18px 0;align-items:center;text-align:center;font:12px/1.3 var(--mono)}
+#matrix b{border:1px solid var(--line);padding:14px 0;border-radius:7px;color:var(--muted);background:var(--bg);font-weight:450}
+#matrix b.hit{background:var(--green);color:white;border-color:var(--green)}
+#matrix b.vis{background:#7658a4;color:white;border-color:#7658a4}
+#matrix em{font-style:normal;color:var(--muted)}
+#matrix strong{padding-top:5px}
+table{font-size:15px;border-collapse:collapse;width:100%;text-align:left;line-height:1.65}
+td,th{padding:17px 22px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{color:var(--green);background:var(--tint);font-size:14px}
+td:first-child{font-weight:650;width:18%}td:nth-child(2){width:30%;color:var(--muted)}
+tr:last-child td{border:0}
+.sources{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}
+.sources a{font-weight:650}
+footer{padding:26px 0 36px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:1020px){
+ .wrap{width:93%}nav{gap:18px}.intro,.sectionhead{gap:25px}.pad{padding:22px}.map{padding:22px}.mapbody{grid-template-columns:1fr 235px}
+ .process{gap:6px}.process div{font-size:12px}.process strong{font-size:17px}
+ .seg button{font-size:13px;padding:7px 10px}
+}
+@media(max-width:800px){
+ .intro,.sectionhead,.mapbody,.compare,.duo,.macro,.slider,.sources{grid-template-columns:minmax(0,1fr)}
+ .intro,.sectionhead{gap:16px;margin-bottom:22px}.chapter,.hero{padding:40px 0}
+ .intro p{font-size:15px}.compare>div+div{border-left:none;border-top:1px solid var(--line)}
+ header .wrap{gap:16px;height:58px}.brand{font-size:15px;gap:6px}.brand svg{width:29px;height:29px}nav{gap:16px}nav a{font-size:13px}
+ aside{display:grid;grid-template-columns:auto 1fr;column-gap:20px;padding:18px 22px;align-items:center}
+ #ratio{grid-row:2}#budget{margin:0;padding:0;border:0;grid-row:1;grid-column:2;font-size:14px}aside p{grid-row:2;grid-column:2;font-size:13px}
+ .toolbar,.pad,.map,.caption{padding:18px}.figure{border-radius:15px}.slider{gap:15px}
+ .line>span{width:68px;font-size:11px}.line{gap:6px}.timeline{padding:10px}.rail b{font-size:11px}.rail{height:49px}
+}
+@media(max-width:560px){
+ .wrap{width:92%}h1{font-size:clamp(29px,8.35vw,40px)}h2{font-size:27px}h3{font-size:17px}
+ .map,.toolbar,.pad,.caption{padding:15px}.map .row:last-child{margin-top:16px}
+ .seg{padding:3px;gap:1px}.seg button{font-size:12px;padding:7px 8px}
+ #map{min-height:152px}.axis{font-size:10px}.legend,.key{gap:10px;font-size:12px}
+ aside{column-gap:12px;padding:17px 14px}#ratio{font-size:36px}#ratio small{font-size:14px}
+ .equation{font-size:14px}
+ .barrow{grid-template-columns:49px 1fr;gap:6px;font-size:11px}.stripe>span{font-size:12px}
+ .process strong{font-size:15px}.process{gap:4px}.process b{font-size:12px}
+ #matrix{gap:3px;font-size:10px;grid-template-columns:29px repeat(8,1fr)}
+ #matrix b{padding:11px 0;border-radius:4px}
+ .line{display:block}.line>span{display:block;width:auto;margin:12px 0 5px}
+ .rail b{font-size:10px}td,th{padding:11px 8px;font-size:13px;overflow-wrap:anywhere}
+ .mini,.caption,.note,details p{font-size:13px}.hero{padding-top:30px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body id="start">
+<header><div class="wrap"><a class="brand" href="#start"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path d="M10 25V16M18 25V9M26 25V19" fill="none" stroke="#166b53" stroke-width="4" stroke-linecap="round"/></svg>Model Atlas</a>
+<nav aria-label="章节导航"><a href="#blocks">稀疏选块</a><a href="#shared">共享 KV</a><a href="#index">压缩索引</a><a href="#ahead">两层前瞻</a><a href="#experts">专家路由</a><a href="#more">全局对照</a></nav></div><div id="progress"></div></header>
+<main class="wrap">
+<section class="hero" id="blocks">
+<div class="intro"><div><div class="eyebrow">MiniMax M3.1 Flash → M4　 /　01</div>
+<h1>同样看 2,048 个位置，<br><em>M4 换了种读法。</em></h1></div>
+<p>假设回答一个问题要拼起散落在长文里的几十条线索。Flash 每块取 128 个相邻位置，M4 把每块缩到 16 个，能选的块就从 16 个增加到 128 个。<strong>每个查询头的预算没变，选块粒度细了 8 倍。</strong></p></div>
+<article class="figure">
+<div class="toolbar"><div><div class="fig">FIG. 01　/　16,384 TOKENS</div><h3>给定相同的线索，能读到多少？</h3></div>
+<div class="seg" id="model" aria-label="选块策略"><button data-v="full">全量 GQA</button><button data-v="msa">Flash · MSA</button><button data-v="m4" aria-pressed="true">M4 · MSA2</button></div></div>
+<div class="mapbody"><div class="map"><div class="legend"><span><i class="dot" style="background:#e4ebe6"></i>未读取</span><span><i class="dot" style="background:#489a80"></i>选中</span><span><i class="dot" style="background:#ed9b3a"></i>线索</span><span><i class="dot" style="background:#7852a4"></i>漏掉的线索</span></div>
+<canvas id="map" role="img" aria-label="可见历史被划分为 1024 个小格，每格 16 个位置，按行从左到右排列"></canvas>
+<div class="axis"><span>0 · 文档开头</span><span>每格 16 tokens</span><span>16,383 · 当前</span></div>
+<div class="row"><div class="seg" id="layout"><button data-v="scatter" aria-pressed="true">线索分散</button><button data-v="cluster">线索集中</button></div><button id="shuffle">↻　换一组线索</button></div></div>
+<aside aria-live="polite"><div class="label">命中的线索</div><div id="ratio"></div><div id="budget"></div><p id="result"></p></aside></div>
+<div class="caption"><strong>怎么读图</strong>　按行从左向右读，橙点和紫点各代表一个带线索的小格。比较一个查询头在序列末尾可见的位置。模拟器用合成分数排序，Flash 保留当前块，M4 示意保留首块和当前块。切换模型时线索不动。命中数只解释粒度效应，不能当成模型准确率。</div>
+</article>
+<p class="note"><strong>先把 GQA 和 MSA 分开。</strong>　GQA 回答“哪些查询头共用 K/V”，MSA 回答“这一组去读哪些位置”。M3.1 Flash 全部 60 层都在 GQA 的分组上做 MSA，前 3 层的 Dense 指前馈网络。图中的全量 GQA 是教学基线。Flash 四个 KV 组可以各选一套块，M4 所有头共用一套，跨组并集不能直接用上图比较。<a href="#sources">[1–3]</a></p>
+</section>
+<section class="chapter" id="shared">
+<div class="sectionhead"><div><div class="eyebrow">02　/　Shared-KV MQA</div><h2>128 个头，<br>只存一份 256 维向量</h2></div><p>查询头各自提问，键 K 负责匹配，值 V 提供内容。M4 先让所有查询头共用一个 KV 头，再让 K 和 V 复用同一向量中的 192 维。<strong>共享发生在两个层面。</strong> 每个头仍然会算出自己的注意力概率。<a href="#sources">[3 · 式 1–2]</a></p></div>
+<article class="figure">
+<div class="compare"><div class="pad"><div class="fig">FIG. 02　/　M3.1 FLASH　/　GQA</div><h3>64 个 Q 头分成 4 组</h3>
+<p>每组 16 个 Q 头共享独立的一对 K 和 V。每个历史位置需要保存下面四行。</p>
+<div class="bars" id="gqa"></div>
+<div class="row"><strong>4 × (128 + 128)</strong><span class="tag" style="background:var(--lilac);color:#55408a">1,024 个元素</span></div>
+</div>
+<div class="pad"><div class="label">M4　/　SHARED-KV MQA</div><h3>128 个 Q 头共用一份 C</h3><p>上方是一个位置实际存的向量，下方是它的两种读法。橙色部分带位置信息。</p>
+<div class="bars">
+<div class="barrow">C · 存储<div class="stripe"><span style="flex:1;background:var(--sand);color:#864606">64</span><span style="flex:3">192 · 内容</span></div></div>
+<div class="barrow">K · 匹配<div class="stripe"><span style="flex:1;background:var(--sand);color:#864606">RoPE</span><span style="flex:3">192 · 共用</span></div></div>
+<div class="barrow">V · 取值<div class="stripe"><span class="ghost" style="flex:1">跳过</span><span style="flex:3">192 · 共用</span></div></div>
+</div><div class="row"><strong>64 + 192</strong><span class="tag">256 个元素</span></div><p class="note">V 是 C 的非旋转部分。缓存不用再为 V 单独分配 192 维。图中 C 按逻辑子空间划分，实际内核可提前旋转。</p></div></div>
+<div class="caption">每行都代表 256 个元素。相同精度下，单层每 token 主 KV 降至 1/4。多查询注意力本身只保证跨头共享，进一步的空间节省还来自 K、V 的内容复用。</div>
+</article>
+<article class="figure lab pad"><div class="slider">
+<div><div class="label">KV CACHE　/　容量实验</div><h3>如果上下文装到一百万呢？</h3>
+<div class="row" style="margin-top:18px"><label for="length">序列长度</label><output class="big" id="tokens"></output></div>
+<input id="length" type="range" min="1" max="1000000" value="1000000">
+<div class="row"><div class="seg" id="prec"><button data-v="1" aria-pressed="true">FP8</button><button data-v="2">BF16 假设</button></div><div class="seg" id="layers"><button data-v="all" aria-pressed="true">全模型</button><button data-v="one">单层</button></div></div></div>
+<div><div class="row"><strong id="la"></strong><b id="ca"></b></div><div class="meter"><i id="oldbar"></i></div>
+<div class="row"><strong id="lb"></strong><b id="cb"></b></div><div class="meter"><i id="newbar"></i></div>
+<p class="mini" id="saving"></p></div></div>
+<p class="note">按相同存储精度换算，1 GiB = 2³⁰ B。只算主 KV 有效载荷，不计索引、分配对齐、量化元数据、并发与权重。这里算的是完整历史，两代都要保留它。稀疏选择限制每次读取的范围，SSD 分层改变缓存所在的位置。</p></article>
+<div class="duo lab"><div class="figure pad"><div class="label">WHY　/　为何 V 只有 192 维？</div><div class="equation">$$\begin{aligned} c_j&=[c_j^R;c_j^N]\\ k_j&=[R_jc_j^R;c_j^N],\quad v_j=c_j^N\end{aligned}$$</div><p>如果把旋转后的整条 K 当 V，输出就会携带绝对位置信息。先旋转再反向旋转，在低精度下还会放大舍入误差。M4 直接把旋转的 64 维排除在值路径之外，代价是每头输出只有 192 维。</p></div>
+<div class="figure pad"><div class="label">MATH　/　选完块后怎么算？</div><div class="equation">$$o_{h,i}=\sum_{j\in S_i}\operatorname{softmax}_{j\in S_i}\!\left(\frac{q_{h,i}^\top k_j}{16}\right)v_j$$</div><p>集合 Sᵢ 只含入选块中不晚于当前位置的 token。分母 16 来自 √256。主分支在集合内逐位置做精确注意力，最后把 128 × 192 = 24,576 维投回隐藏宽度 7,168。</p></div></div>
+<details><summary>为什么算得更多，内核吞吐反而可能更高？</summary><p>按技术报告式 11–13，在同样的 2,048 个位置上，单个位置的 QK 与 PV 矩阵工作量与 Hq × (dₖ + dᵥ) 成正比。M4 对 Flash 的比值为 128 × (256 + 192) ÷ [64 × (128 + 128)] = 3.5。与此同时，一份 KV 被 128 个查询头复用，Flash 为 16 个。更多矩阵运算分摊了数据搬运和 softmax 开销。</p><p>报告图 6 以 MSA 为 1，给出 FP8 预填充 4.48×、解码 8.00× 的<strong>稀疏注意力内核 TFLOP/s</strong>。这是特定内核比较，不能推成整模型每秒生成 token 数提升 8 倍。</p></details>
+</section>
+<section class="chapter" id="index">
+<div class="sectionhead"><div><div class="eyebrow">03　/　Compressed Indexer</div><h2>先用四个键做一个摘要，<br>再让 16 个头去找线索</h2></div><p>Flash 的 4 个索引查询头各自扫描历史索引键，按 128 个位置取最大分。M4 改为 16 个索引查询头，先压缩键序列，再跨头、跨窗口取最大分，生成一张全体共享的块清单。<a href="#sources">[2–3 · 式 3–5]</a></p></div>
+<article class="figure">
+<div class="toolbar"><div><div class="fig">FIG. 03　/　SOFTMAX POOL</div><h3>改变第三个键的分数，看它占多少权重</h3></div><button id="resetPool">重置分数</button></div>
+<div class="compare"><div class="pad">
+<div class="row"><label for="logit">第三项缩放点积</label><output class="big" id="score"></output></div>
+<input id="logit" type="range" min="-4" max="6" step=".1" value="2">
+<div id="weights"></div><div class="cblock" id="mix"></div>
+</div><div class="pad stack"><div><div class="label">STEP 1　/　窗口内加权</div>
+<div class="equation">$$\bar k_{\mathcal W}^{I}=\sum_{j\in\mathcal W}\operatorname{softmax}_{j\in\mathcal W}\!\left(\frac{\hat q^\top k_j^{I}}{\sqrt{128}}\right)k_j^{I}$$</div>
+<p>每层有一个学出来的 128 维池化查询 q̂。在同一文档里，每四个连续索引键加权合成一个代表键。它们的权重和为 1。这里的 q̂ 与当前 token 用来检索的查询是两套不同的量。</p></div>
+<div><div class="label">STEP 2　/　块内取最大值</div><div class="equation">$$s_{i,b}=\max_{h\le16}\max_{\mathcal W\subseteq B_b}\frac{(q_{h,i}^I)^\top\bar k_{\mathcal W}^I}{\sqrt{128}}$$</div>
+<p>对一个完整块，16 个索引头各比较 4 个代表键，64 个分数里最大的一项决定块分数。再按块选 Top-128，并包含首块和局部块。</p></div></div></div>
+<div class="caption"><strong>别把两条路径混起来。</strong>　池化只发生在找位置的索引分支。选中一个块后，主分支仍能读到它原来的 16 个位置。压缩可能损失某些细节，训练时用主注意力的分布指导索引头学习。</div></article>
+<div class="process"><div><strong>16</strong>原始索引键 / 块</div><b>→</b><div><strong>4</strong>池化代表键</div><b>→</b><div><strong>16 × 4 → 1</strong>每块一个分数</div></div>
+<p class="call"><strong>“压缩 4 倍”指什么？</strong>　相对 M4 自己的未压缩索引，历史键数约缩至 1/4。若只数每次查询的索引点积，Flash 约为 4 × N，M4 为 16 × (N/4)，两者同阶且数量近似相等。M4 把这部分节省用在了更多检索头上。这里忽略尾窗、池化与归约开销。</p>
+</section>
+<section class="chapter" id="ahead">
+<div class="sectionhead"><div><div class="eyebrow">04　/　Lookahead × MFlashKV</div><h2>L10 要读什么，<br>L8 就开始选</h2></div><p>等当前层算完索引才去 SSD 取数，注意力就得停下来。M4 改了索引分支的输入，让选块和异步读取提前发生。<strong>前瞻沿着网络深度走，完全不需要看未来 token。</strong> <a href="#sources">[3 · 式 6、图 11] [4]</a></p></div>
+<article class="figure pad">
+<div class="row"><div><div class="fig">FIG. 04　/　DECODE TIMELINE</div><h3>读取太慢时，还能藏住多少延迟？</h3></div>
+<div class="seg" id="look"><button data-v="yes" aria-pressed="true">前瞻 2 层</button><button data-v="no">同层才选</button></div></div>
+<div class="timeline"><div class="line"><span>主干计算</span><div class="rail" id="compute"></div></div><div class="line"><span>索引与 I/O</span><div class="rail" id="fetch"></div></div>
+<div class="row"><span class="mini">从 L8 注意力结束算起　→　时间</span><span id="reading" aria-live="polite"></span></div></div>
+<div class="slider"><div><div class="row"><label for="latency">SSD 回读耗时</label><output id="lat" class="big"></output></div>
+<input id="latency" type="range" min="1" max="8" value="3" step=".5"></div>
+<div><div class="row"><label for="target">目标层</label><select id="target"></select></div><p class="mini" id="from"></p></div></div>
+<p class="note" id="explain"></p>
+<div class="equation">$$X_n^I = \begin{cases}\operatorname{RMSNorm}_n(U_{n-2})&n\ge2\\ \operatorname{RMSNorm}_n(X_n)&n=0,1\end{cases}$$</div>
+<p class="mini">U 表示注意力输出与本层输入相加后的残差。Attn 表示注意力，FFN 与 MoE 表示前馈阶段。图中用相对时间单位演示依赖，索引占 1 单位，中间两次 FFN 和一次注意力共占 5 单位。实际内核耗时取决于批次、硬件与命中情况。L0、L1 没有两层前瞻的条件。</p>
+</article>
+<div class="duo lab"><article class="figure pad"><div class="label">WHY　/　16 个 token 正好一页</div><h3>16 × 256 × 1 B = 4 KiB</h3><p>FP8 下，M4 的一个主 KV 块正好对齐 4 KiB 存储页。细粒度检索和硬件读取单位对齐，减少读放大。一次查询最多对应 128 × 4 KiB = 512 KiB 主 KV，所有查询头共用。</p></article>
+<article class="figure pad"><div class="label">WHERE　/　SSD 分层方案</div><h3>完整历史在 SSD，热块留在 HBM</h3><p>压缩索引、首块、局部块和部分历史 KV 留在高带宽显存。调度器对选块去重、查命中、为缺块预留槽位，然后只提交缺失块的读取。因此 512 KiB 是单次选中载荷上限，实际 SSD 流量取决于命中率。</p></article></div>
+<p class="call"><strong>前瞻改变了模型，MFlashKV 改变了执行方式。</strong>　目标层仍用自己的归一化、索引投影和池化参数，主注意力仍吃本层输入。调度器按照模型真正选中的块去读，不靠猜测缓存缺失。若数据晚到，主注意力会等齐，不能偷偷换成别的块。</p>
+</section>
+<section class="chapter" id="experts">
+<div class="sectionhead"><div><div class="eyebrow">05　/　Modality-Separated MoE</div><h2>文字选专家，<br>图像让专家反过来选</h2></div><p>相邻图像 patch 的表示可能非常接近。如果每个位置都挑自己最喜欢的专家，大量工作就会集中在少数专家。M4 在连续视觉块内反转选择方向，直接限制每位专家接收的视觉 token 数量。<a href="#sources">[3 · 式 9–10]</a></p></div>
+<article class="figure"><div class="toolbar"><div><div class="fig">FIG. 05　/　8 TOKENS × 4 EXPERTS</div><h3>同一张亲和度表，沿不同方向挑选</h3></div><div class="seg" id="routing"><button data-v="token" aria-pressed="true">Token 选专家</button><button data-v="expert">专家选 Token</button></div></div>
+<div class="compare"><div class="pad"><div class="legend"><span>行 = 专家 E</span><span>列 = 位置 T</span><span>深色 = 入选</span></div><div id="matrix"></div><p class="mini">底行是每个位置经过的路由专家数。表格使用合成亲和度，已省略共享专家，选择偏置设为零。</p></div>
+<div class="pad stack"><div><div id="routeName" class="label"></div><h3 id="routeTitle"></h3></div><div id="loads"></div><p id="routeDesc"></p></div></div>
+<div class="caption">教学例子把 384 位专家缩为 4 位，Top-4 缩为 Top-2。两种方式都分配 16 次专家计算。这里刻意让多个位置偏爱同一位专家，以便观察负载变化。</div></article>
+<div class="duo lab"><div class="figure pad"><div class="label">TEXT　/　真实模型</div><h3>384 选 4，再加 1 位共享专家</h3>
+<div class="equation">$$\begin{aligned}\mathcal E_i&=\mathrm{Top4}_e(s_{i,e}+b_e)\\g_{i,e}&=\gamma\frac{s_{i,e}}{\sum_{e'\in\mathcal E_i}s_{i,e'}}\end{aligned}$$</div><p>选择时给 sigmoid 亲和度加负载偏置，算混合权重时回到原始亲和度。只有文本 token 参与偏置更新和辅助负载均衡统计。Flash 已有类似的文本选路，M4 将路由专家从 128 扩至 384。</p></div>
+<div class="figure pad"><div class="label">VISION　/　真实模型</div><h3>每位专家在本视觉块内有固定名额</h3>
+<div class="equation">$$\begin{aligned}c&=\min\!\left(\left\lceil\frac{4L}{384}\right\rceil,L\right)\\S_e&=\mathrm{TopK}_{i\in\mathcal B}(s_{i,e},c)\end{aligned}$$</div>
+<div class="row"><label for="vision">连续视觉块长度 L</label><output class="big" id="vc"></output></div><input id="vision" type="range" min="1" max="2048" value="576">
+<p id="vresult"></p></div></div>
+<p class="call"><strong>被固定的是每位专家的负载。</strong>　某个视觉 token 可能被多位专家选中，也可能一位路由专家都没选它。入选权重按位置重新归一化，未入选的配对权重为零，共享专家仍参与。这里的视觉块是一整段连续视觉 token，和前面的 16-token 注意力块含义不同。</p>
+</section>
+<section class="chapter" id="more">
+<div class="sectionhead"><div><div class="eyebrow">06　/　Architecture notes</div><h2>哪些真变了，哪些延续了？</h2></div><p>除了注意力与路由，M4 还把低精度训练、专家并行和存储调度一起设计。下面把架构参数、训练方法和部署选择分开，便于回头查。</p></div>
+<article class="figure"><table><thead><tr><th>维度</th><th>M3.1 Flash</th><th>MiniMax M4</th></tr></thead><tbody>
+<tr><td>规模</td><td>约 428B / 23B 激活</td><td>2.74T / 66B 激活。两代都标称 1M 上下文。</td></tr>
+<tr><td>主干</td><td>60 层，宽 6,144；3 Dense + 57 MoE</td><td>68 层，宽 7,168；4 Dense + 64 MoE。L2、L3 已经前瞻，但仍用 Dense FFN。</td></tr>
+<tr><td>主注意力</td><td>64 Q / 4 KV；K、V 各 128 维</td><td>128 Q / 1 KV；K 为 256 维，V 只取其中 192 维。两代都只旋转 64 维。</td></tr>
+<tr><td>稀疏检索</td><td>每组 16 块 × 128；4 个索引头</td><td>全体共用 128 块 × 16；16 个索引头，索引键池化 4 倍。主路径不池化。</td></tr>
+<tr><td>专家</td><td>128 + 1；中间宽度 3,072</td><td>384 + 1；中间宽度 5,120。文本 Top-4，连续视觉块按专家选位置。</td></tr>
+<tr><td>视觉路径</td><td>32 层 ViT，帧配对，2 × 2 合并</td><td>延续相似路径。3D RoPE 在 80 维视觉头上分配 26 + 26 + 26 维，保留 2 维。语言主干使用统一 1D 位置。</td></tr>
+<tr><td>草稿模型</td><td>独立 5 层 DSpark 配置</td><td>早期一个 MTP 模块；1M 阶段起换为 5 层稠密 DSpark，草稿损失不反传主干。五层草稿本身并非 M4 首创。</td></tr>
+<tr><td>精度</td><td>已有混合低精度权重，含 NVFP4 路由专家</td><td>从 1M 上下文中期训练起进行 QAT。路由专家线性层 FP4，共享专家、初始 Dense 和主注意力 Q/K/V 为 FP8；索引 Q/K 量化至 FP4 后反量化做 BF16 打分。</td></tr>
+</tbody></table></article>
+<div class="duo lab"><article class="figure pad"><div class="label">TRAINING　/　索引是怎么学会选块的？</div><h3>用主注意力当老师</h3><p>16 个索引头各对应 8 个主查询头。训练时，主分支在已选位置上的注意力分布按组平均，作为 KL 损失的目标。索引分支与主干断开梯度连接。推理选块时按点积与最大值排序，池化和最终主注意力各自仍要用 softmax。</p></article>
+<article class="figure pad"><div class="label">SYSTEMS　/　为什么把注意力和 FFN 拆开？</div><h3>两类计算喜欢的批次大小不同</h3><p>报告介绍一种非超节点部署方案 AFD。独立的注意力设备池处理较小的微批次，专家设备池把多个微批次聚起来，让专家矩阵乘更饱满。代价是多了设备间传输和流水调度。这是推理部署选择，不能从权重形状直接推出。</p></article></div>
+<div class="call"><strong>最后看一遍整条链路。</strong>　FP8 下，共享 KV 把每层每个历史位置压到 256 B，16 个位置凑成一页。池化索引用较少的历史键挑出 128 页，提前两层给缺页留出读取时间。主注意力只在入选位置上逐个算概率；到了 FFN，文本和视觉各自按适合的方向分配专家。</div>
+<div id="sources" style="margin-top:42px;scroll-margin-top:85px"><div class="eyebrow">References　/　核查入口</div>
+<div class="sources"><div><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/blob/262ae6830934f3512211081b8a3f16425b93a239/config.json">[1] Flash 官方配置 ↗</a><p class="mini">text_config 与 sparse_attention_config，层表、头数、块大小、专家配置。另见 <a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/blob/262ae6830934f3512211081b8a3f16425b93a239/dspark/config.json">DSpark 配置</a>。</p></div>
+<div><a href="https://github.com/XuMinhan/minimax-flash-atlas/blob/a1e3be81acfb68f040b265964e213c89212b82cd/docs/models/minimax-m31-flash/architecture.md">[2] Flash Atlas 架构笔记 ↗</a><p class="mini">对照项目里的 <a href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/models/minimax_m3/common/indexer.py">vLLM 索引实现</a>。Flash 配置与 M4 报告的 MSA 基线分别标注。</p></div>
+<div><a href="https://github.com/MiniMax-AI/MiniMax-M4/blob/main/docs/MiniMax_M4_Technical_Report.pdf">[3] MiniMax-M4 技术报告 ↗</a><p class="mini">第 5–11 页给出 MSA2、视觉、MoE 与草稿模型，第 12–14 页讨论硬件，第 21–22 页是 MFlashKV 与 AFD，第 27 页为架构参数。</p></div>
+<div><a href="https://www.minimax.io/blog/mflashkv-open">[4] MFlashKV 官方说明 ↗</a><p class="mini">另见 <a href="https://www.minimax.io/blog/m4-rl-mopd">M4 的 QAT 与强化学习</a>、<a href="https://www.minimax.io/blog/m4">M4 发布说明</a>。参数和机制来自公开资料，所有交互均为本地教学计算，未运行模型。</p></div></div></div>
+</section></main>
+<footer><div class="wrap row"><b>Model Atlas　/　MiniMax M4</b><a href="#start">回到顶部 ↑</a></div></footer>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString("en-US"),rnd=n=>+n.toFixed(2);
+function segment(id,fn){
+ const buttons=[...$(id).querySelectorAll('button')];
+ buttons.forEach(b=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true');b.onclick=()=>{
+ buttons.forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)}})
+}
+let mode='m4',layout='scatter',seed=61,clues,scores;
+function sample(){
+ let s=seed;const random=()=>((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296);
+ clues=new Set();
+ if(layout==='scatter'){while(clues.size<48)clues.add(Math.floor(random()*1024))}
+ else{const groups=new Set();while(groups.size<6)groups.add(2+Math.floor(random()*124));for(const block of groups)for(let i=0;i<8;i++)clues.add(block*8+i)}
+ scores=Array.from({length:1024},(_,i)=>random()+(clues.has(i)?.83:0));draw();
+}
+function draw(){
+ const step=mode==='msa'?8:1, budget=mode==='full'?1024:mode==='msa'?16:128;
+ const blocks=Array.from({length:1024/step},(_,i)=>({i,score:Math.max(...scores.slice(i*step,(i+1)*step))}));
+ const chosen=new Set([blocks.length-1]);if(mode==='m4')chosen.add(0);
+ for(const b of blocks.sort((a,b)=>b.score-a.score)){if(chosen.size===budget)break;chosen.add(b.i)}
+ const c=$('map'),ctx=c.getContext('2d'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);
+ const cols=w>500?64:32,dx=w/cols,dy=h/(1024/cols);let hits=0;
+ for(let i=0;i<1024;i++){
+  const hot=chosen.has(Math.floor(i/step)),x=i%cols*dx,y=Math.floor(i/cols)*dy;
+  ctx.fillStyle=hot?'#489a80':'#e4ebe6';
+  ctx.beginPath();ctx.roundRect(x+1,y+.8,dx-2,dy-1.6,2);ctx.fill();
+  if(clues.has(i)){
+    if(hot)hits++;
+    ctx.beginPath();ctx.arc(x+dx/2,y+dy/2,Math.min(4.5,dy*.49,dx*.42),0,Math.PI*2);
+    ctx.fillStyle=hot?'#ed9b3a':'#7852a4';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=.75;ctx.stroke()
+  }
+ }
+ $('ratio').innerHTML=hits+'<small> / 48</small>';
+ $('budget').textContent=mode==='full'?'16,384 / 16,384':mode==='msa'?'16 × 128 = 2,048':'128 × 16 = 2,048';
+ $('result').textContent=mode==='full'?'读取全部历史，覆盖每条线索。此例的主注意力访问位置数是稀疏方案的 8 倍。':(mode==='msa'?'每次选中连续 8 格。':'每次只选 1 格。')+'共读 12.5% 的历史位置，'+(48-hits?'漏掉 '+(48-hits)+' 个线索格。':'这次覆盖了所有线索。');
+}
+segment('model',v=>{mode=v;draw()});segment('layout',v=>{layout=v;sample()});$('shuffle').onclick=()=>{seed++;sample()};sample();new ResizeObserver(draw).observe($('map'));
+$('gqa').innerHTML=[0,1,2,3].map(i=>'<div class="barrow">Q'+(16*i)+'–'+(16*i+15)+'<div class="stripe"><span>K · 128</span><span>V · 128</span></div></div>').join('');
+let bytes=1,all=true;
+function memory(){
+ const n=+$('length').value,a=all?60:1,b=all?68:1,u=n*1024*bytes*a,v=n*256*bytes*b;
+ function size(x){let i=Math.min(3,Math.floor(Math.log2(x)/10));return (x/1024**i).toFixed(2)+' '+['B','KiB','MiB','GiB'][i]}
+ $('tokens').textContent=fmt(n);$('la').textContent='Flash · '+a+' 层';$('lb').textContent='M4 · '+b+' 层';
+ $('ca').textContent=size(u);$('cb').textContent=size(v);
+ $('oldbar').style.width='100%';$('newbar').style.width=(v/u*100)+'%';
+ $('saving').textContent='主 KV 减少 '+rnd((1-v/u)*100)+'%，节约 '+size(u-v)+'。'+(all?'层数不同，整模型比例也随之变化。':'同精度下，单层用量正好降至四分之一。')
+}
+segment('prec',v=>{bytes=+v;memory()});segment('layers',v=>{all=v==='all';memory()});$('length').oninput=memory;memory();
+function pool(){
+ const z=+$('logit').value,logits=[-.5,.5,z,0],sum=logits.reduce((a,b)=>a+Math.exp(b),0),weights=logits.map(v=>Math.exp(v)/sum);
+ $('score').textContent=z.toFixed(1);
+ $('weights').innerHTML=weights.map((v,i)=>'<div class="pillar">'+(v*100).toFixed(1)+'%<div class="track"><div class="fill" style="height:'+v*100+'%"></div></div>K'+(i+1)+'<br><small>'+logits[i].toFixed(1)+'</small></div>').join('');
+ $('mix').textContent='代表键 ≈ '+weights.map((w,i)=>w.toFixed(3)+' K'+(i+1)).join(' + ');
+}
+$('logit').oninput=pool;$('resetPool').onclick=()=>{$('logit').value=2;pool()};pool();
+$('target').innerHTML=Array.from({length:68},(_,i)=>'<option value="'+i+'">L'+i+'</option>').join('');$('target').value='10';
+let early=true;
+function timing(){
+ const n=+$('target').value,t=+$('latency').value,can=n>=2,lead=can&&early,base=can?5:0,wait=Math.max(0,t+1-(lead?base:0)),total=base+wait+2;
+ const bar=(units,title,type='')=>units?'<b class="'+type+'" style="width:'+units/total*100+'%" title="'+title+' · '+units+'">'+(units/total*$('compute').clientWidth<55&&title.includes(' ')?title.split(' ')[0]:title)+'</b>':'';
+ $('look').querySelectorAll('button').forEach(b=>{b.disabled=!can;b.setAttribute('aria-pressed',String((b.dataset.v==='yes')===lead))});
+ $('lat').textContent=t+' 单位';
+ const block=l=>'L'+l+(l<4?' FFN':' MoE');
+ $('compute').innerHTML=(can?bar(1.7,block(n-2))+bar(1.6,'L'+(n-1)+' Attn')+bar(1.7,block(n-1)):'')+bar(wait,wait<1.5?'…':'等待','wait')+bar(2,'L'+n+' Attn','due');
+ $('fetch').innerHTML=(lead?'':'<i style="width:'+base/total*100+'%"></i>')+bar(1,'选块','io')+bar(t,'SSD','io');
+ $('reading').textContent='主干额外等待 '+rnd(wait)+' 单位';
+ document.querySelector('.timeline .mini').textContent=(can?'从 L'+(n-2)+' 注意力结束':'从 L'+n+' 输入就绪')+'算起　→　时间';
+ $('from').textContent=lead?'索引输入取自 L'+(n-2)+' 注意力后的残差 U'+(n-2)+'。':can?'对照假设：延至 L'+n+' 输入就绪后才选块。':'L'+n+' 取本层输入 X'+n+'，无可用的前瞻窗口。';
+ $('explain').textContent='选块与读取共需 '+(t+1)+' 个单位。'+(lead?'前面的计算可以覆盖 '+Math.min(base,t+1)+' 个单位，'+(wait?'剩余 '+wait+' 个单位必须等待。':'到用时所有块都已就绪。'):'选块和取数都在主干的等待路径上。')+'绿色是主干计算，紫色是索引与读取，橙色表示等待。';
+}
+new ResizeObserver(timing).observe($('compute'));segment('look',v=>{early=v==='yes';timing()});$('target').onchange=timing;$('latency').oninput=timing;timing();
+const affinity=[[97,95,96,94,91,85,86,88],[85,84,83,82,71,70,56,59],[51,52,53,58,74,68,66,57],[27,33,26,30,49,51,52,65]];
+function routing(type){
+ const byToken=type==='token',cells=affinity.map(row=>row.map(()=>false));
+ for(let i=0;i<(byToken?8:4);i++){
+   const data=byToken?affinity.map(r=>r[i]):affinity[i];
+   data.map((s,j)=>({s,j})).sort((a,b)=>b.s-a.s).slice(0,byToken?2:4).forEach(({j})=>{cells[byToken?j:i][byToken?i:j]=true})
+ }
+ let body='<em></em>'+affinity[0].map((_,i)=>'<em>T'+(i+1)+'</em>').join('');
+ const load=cells.map(row=>row.filter(Boolean).length),count=affinity[0].map((_,i)=>cells.filter(row=>row[i]).length);
+ cells.forEach((row,i)=>{body+='<em>E'+(i+1)+'</em>'+row.map((hit,j)=>'<b class="'+(hit?byToken?'hit':'hit vis':'')+'">'+affinity[i][j]+'</b>').join('')});
+ $('matrix').innerHTML=body+'<em>Σ</em>'+count.map(x=>'<strong>'+x+'</strong>').join('');
+ $('loads').innerHTML=load.map((l,i)=>'<div class="row mini"><b>E'+(i+1)+'</b><span>'+l+' 个位置</span></div><div class="meter" style="height:9px"><i style="width:'+l*12.5+'%;background:'+(byToken?'#10654e':'#7658a4')+'"></i></div>').join('');
+ $('routeName').textContent=byToken?'TOKEN CHOICE　/　按列看':'EXPERT CHOICE　/　按行看';
+ $('routeTitle').textContent=byToken?'每列选 2 个，最忙的专家接了 8 个位置':'每行选 4 个，所有专家负载相同';
+ $('routeDesc').textContent=byToken?'每列挑分数最高的两个专家。E1 接收了全部位置，E4 只接收一个。试试让专家反过来挑。':'每行挑分数最高的四个位置。观察底行，同一个位置收到的专家数在 '+Math.min(...count)+' 到 '+Math.max(...count)+' 之间变化。';
+}
+segment('routing',routing);routing('token');
+function vision(){
+ const l=+$('vision').value,c=Math.min(l,Math.ceil(4*l/384));$('vc').textContent=fmt(l);
+ $('vresult').textContent='每位专家选 '+c+' 个位置，共 '+fmt(c*384)+' 对分配，平均每个位置 '+rnd(c*384/l)+' 位路由专家。'+(l%96?'向上取整让平均值超过 4。':'平均值恰好是 4，但各位置仍可不同。')
+}
+$('vision').oninput=vision;vision();
+const links=[...document.querySelectorAll('nav a')];let marked;
+function scrollState(){
+ const now=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<=125).at(-1)||links[0];
+ if(now!==marked){marked=now;links.forEach(a=>a.classList.toggle('on',a===now));const nav=now.parentNode;if(now.offsetLeft-nav.scrollLeft+now.offsetWidth>nav.clientWidth||now.offsetLeft<nav.scrollLeft)nav.scrollLeft=now.offsetLeft-10}
+ $('progress').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%';
+}
+window.addEventListener('scroll',scrollState,{passive:true});scrollState();
+document.querySelectorAll('a[href^="https"]').forEach(a=>{a.target='_blank';a.rel='noreferrer'});
+</script></body></html>

@@ -1,0 +1,14 @@
+{
+  "name": "minimax-m4-explained",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive guide to MiniMax M4 and M3.1 Flash, in Chinese",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "npm run build && node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "katex": "0.18.4",
+    "playwright": "1.62.1"
+  }
+}
